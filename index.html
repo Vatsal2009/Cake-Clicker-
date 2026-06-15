@@ -1,0 +1,179 @@
+from IPython.display import display, HTML
+
+# Part 1: HTML Structure and Styles
+html_start = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Cake Clicker Extreme</title>
+   <style>
+       body { font-family: 'Segoe UI', sans-serif; background-color: #1a1a24; color: #fff; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+       h1 { color: #ff7675; margin-bottom: 5px; }
+       .game-layout { display: flex; gap: 20px; max-width: 1100px; width: 100%; }
+       .panel { background: #2d3436; padding: 20px; border-radius: 12px; box-shadow: 0 10px 20px rgba(0,0,0,0.4); flex: 1; text-align: center; min-width: 250px; }
+       button { padding: 12px; font-size: 1rem; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-bottom: 8px; transition: 0.2s; }
+       #click-btn { background-color: #fd79a8; font-size: 1.5rem; padding: 30px; border: 3px solid #ff7675; }
+       #click-btn:active { transform: scale(0.95); }
+       .upgrade-btn { background-color: #00b894; }
+       .upgrade-btn:disabled { background-color: #636e72; cursor: not-allowed; }
+       .ending-btn { background-color: #6c5ce7; display: none; font-size: 0.9rem; }
+       .list-box { background: #23272a; padding: 10px; border-radius: 6px; max-height: 180px; overflow-y: auto; text-align: left; font-size: 0.85rem; }
+       .achievement { color: #f1c40f; margin-bottom: 5px; font-weight: bold; }
+       .lb-entry { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #333; }
+       .user-row { color: #fd79a8; font-weight: bold; }
+       #ending-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 10, 15, 0.98); justify-content: center; align-items: center; flex-direction: column; text-align: center; padding: 40px; z-index: 100; }
+       #ending-screen h2 { color: #ff7675; font-size: 3rem; margin-bottom: 10px; }
+       #ending-screen p { font-size: 1.3rem; max-width: 600px; color: #dfe6e9; }
+   </style>
+</head>
+<body>
+   <h1>🎂 Cake Clicker Extreme 🎂</h1>
+   <p style="color: #b2bec3; margin-top:0;">Bake cakes, unlock dark secrets, and dominate the leaderboard!</p>
+   <div class="game-layout">
+       <div class="panel">
+           <h2>Cakes: <span id="score">0</span></h2>
+           <p>Cakes Per Second (CPS): <span id="cps">0</span></p>
+           <button id="click-btn">🎂 BAKE CAKE</button>
+           <h3>🏆 Leaderboard</h3>
+           <div class="list-box" id="leaderboard-list"></div>
+       </div>
+       <div class="panel">
+           <h2>Bakery Upgrades</h2>
+           <button id="buy-mixer" class="upgrade-btn">Buy Auto-Mixer (Cost: 15) [CPS +1]</button>
+           <button id="buy-oven" class="upgrade-btn">Buy Industrial Oven (Cost: 150) [CPS +8]</button>
+           <button id="buy-chef" class="upgrade-btn">Hire Master Pastry Chef (Cost: 800) [CPS +45]</button>
+           <button id="buy-factory" class="upgrade-btn">Build Cake Factory (Cost: 4000) [CPS +260]</button>
+           <h3>🎖️ Achievements (<span id="ach-count">0</span>/10)</h3>
+           <div class="list-box" id="achievements-list"><div style="color:#aaa; text-align:center;">Start baking...</div></div>
+       </div>
+       <div class="panel">
+           <h2>🔮 Unlock Endings</h2>
+           <p style="font-size:0.85rem; color:#b2bec3;">Meet requirements to unlock a fate.</p>
+           <button id="end-1" class="ending-btn">1. Retirement Ending</button>
+           <button id="end-2" class="ending-btn">2. Overbaked Disaster</button>
+           <button id="end-3" class="ending-btn">3. Tooth Decay Apocalypse</button>
+           <button id="end-4" class="ending-btn">4. Cake AI Sentience</button>
+           <button id="end-5" class="ending-btn">5. Galactic Sugar Empire</button>
+           <button id="end-6" class="ending-btn">6. Illuminati Takeover</button>
+           <button id="end-7" class="ending-btn">7. Black Hole Gravity</button>
+           <button id="end-8" class="ending-btn">8. Time Paradox</button>
+           <button id="end-9" class="ending-btn">9. Holy Cake Ascension</button>
+           <button id="end-10" class="ending-btn">10. Simulation Reset</button>
+       </div>
+   </div>
+   <div id="ending-screen">
+       <h2 id="ending-title">ENDING DETECTED</h2>
+       <p id="ending-desc">...</p>
+       <button onclick="location.reload()" style="width:auto; padding: 15px 40px; background:#6c5ce7; margin-top:20px; font-size:1.1rem;">Restart Bakery</button>
+   </div>
+"""
+# Part 2: Game Logic Engine & Display Trigger
+js_engine = """
+   <script>
+       let score = 0; let cps = 0;
+       let mixers = 0; let mixerCost = 15;
+       let ovens = 0; let ovenCost = 150;
+       let chefs = 0; let chefCost = 800;
+       let factories = 0; let factoryCost = 4000;
+       let achs = { a1:false, a2:false, a3:false, a4:false, a5:false, a6:false, a7:false, a8:false, a9:false, a10:false };
+
+       const scoreDisplay = document.getElementById('score');
+       const cpsDisplay = document.getElementById('cps');
+       const achCountDisplay = document.getElementById('ach-count');
+       const btnMixer = document.getElementById('buy-mixer');
+       const btnOven = document.getElementById('buy-oven');
+       const btnChef = document.getElementById('buy-chef');
+       const btnFactory = document.getElementById('buy-factory');
+
+       let leaderboardData = [
+           { name: "SugarKing99", score: 50000 },
+           { name: "PastryQueen", score: 25000 },
+           { name: "BakingBot_v2", score: 10000 },
+           { name: "FlourPower", score: 2500 },
+           { name: "You", score: 0, isUser: true }
+       ];
+
+       document.getElementById('click-btn').addEventListener('click', () => { score += 1; checkAchievements(); updateUI(); });
+       btnMixer.addEventListener('click', () => { if(score >= mixerCost) { score -= mixerCost; mixers++; cps += 1; mixerCost = Math.floor(mixerCost * 1.15); updateUI(); } });
+       btnOven.addEventListener('click', () => { if(score >= ovenCost) { score -= ovenCost; ovens++; cps += 8; ovenCost = Math.floor(ovenCost * 1.15); updateUI(); } });
+       btnChef.addEventListener('click', () => { if(score >= chefCost) { score -= chefCost; chefs++; cps += 45; chefCost = Math.floor(chefCost * 1.15); updateUI(); } });
+       btnFactory.addEventListener('click', () => { if(score >= factoryCost) { score -= factoryCost; factories++; cps += 260; factoryCost = Math.floor(factoryCost * 1.15); updateUI(); } });
+
+       setInterval(() => { score += cps; checkAchievements(); updateUI(); updateLeaderboard(); }, 1000);
+
+       function updateUI() {
+           scoreDisplay.textContent = score; cpsDisplay.textContent = cps;
+           btnMixer.textContent = `Buy Auto-Mixer (${mixers}) - Cost: ${mixerCost}`;
+           btnOven.textContent = `Buy Industrial Oven (${ovens}) - Cost: ${ovenCost}`;
+           btnChef.textContent = `Hire Master Chef (${chefs}) - Cost: ${chefCost}`;
+           btnFactory.textContent = `Build Cake Factory (${factories}) - Cost: ${factoryCost}`;
+           btnMixer.disabled = score < mixerCost; btnOven.disabled = score < ovenCost; btnChef.disabled = score < chefCost; btnFactory.disabled = score < factoryCost;
+
+           document.getElementById('end-1').style.display = (score >= 200) ? 'block' : 'none';
+           document.getElementById('end-2').style.display = (mixers >= 10) ? 'block' : 'none';
+           document.getElementById('end-3').style.display = (score >= 1000) ? 'block' : 'none';
+           document.getElementById('end-4').style.display = (ovens >= 5) ? 'block' : 'none';
+           document.getElementById('end-5').style.display = (score >= 5000) ? 'block' : 'none';
+           document.getElementById('end-6').style.display = (chefs >= 3) ? 'block' : 'none';
+           document.getElementById('end-7').style.display = (score >= 15000) ? 'block' : 'none';
+           document.getElementById('end-8').style.display = (factories >= 2) ? 'block' : 'none';
+           document.getElementById('end-9').style.display = (score >= 50000) ? 'block' : 'none';
+           document.getElementById('end-10').style.display = (score >= 100000 || cps >= 1000) ? 'block' : 'none';
+       }
+
+       function checkAchievements() {
+           if (score >= 1) achs.a1 = true; if (score >= 100) achs.a2 = true; if (mixers >= 1) achs.a3 = true; if (ovens >= 1) achs.a4 = true; if (score >= 1000) achs.a5 = true;
+           if (chefs >= 1) achs.a6 = true; if (score >= 10000) achs.a7 = true; if (factories >= 1) achs.a8 = true; if (cps >= 500) achs.a9 = true; if (score >= 50000) achs.a10 = true;
+
+           let html = ""; let count = 0;
+           if (achs.a1) { html += "<div class='achievement'>⭐ First Batter: Baked 1 Cake!</div>"; count++; }
+           if (achs.a2) { html += "<div class='achievement'>⭐ Sweet Tooth: Baked 100 Cakes!</div>"; count++; }
+           if (achs.a3) { html += "<div class='achievement'>⭐ Automation: Bought an Auto-Mixer!</div>"; count++; }
+           if (achs.a4) { html += "<div class='achievement'>⭐ High Heat: Got an Industrial Oven!</div>"; count++; }
+           if (achs.a5) { html += "<div class='achievement'>⭐ Local Bakery: Baked 1,000 Cakes!</div>"; count++; }
+           if (achs.a6) { html += "<div class='achievement'>⭐ Elite Staff: Hired a Master Chef!</div>"; count++; }
+           if (achs.a7) { html += "<div class='achievement'>⭐ Cake Mogul: Baked 10,000 Cakes!</div>"; count++; }
+           if (achs.a8) { html += "<div class='achievement'>⭐ Industrialist: Owned a Cake Factory!</div>"; count++; }
+           if (achs.a9) { html += "<div class='achievement'>⭐ Hyper Production: Reach 500 CPS!</div>"; count++; }
+           if (achs.a10) { html += "<div class='achievement'>⭐ Sugar God: Baked 50,000 Cakes!</div>"; count++; }
+           achCountDisplay.textContent = count; if (html !== "") document.getElementById('achievements-list').innerHTML = html;
+       }
+
+       function updateLeaderboard() {
+           let userEntry = leaderboardData.find(e => e.isUser); userEntry.score = score; leaderboardData.sort((a, b) => b.score - a.score);
+           let lbHtml = "";
+           leaderboardData.forEach((player, idx) => {
+               let rankClass = player.isUser ? "user-row" : "";
+               lbHtml += `<div class="lb-entry ${rankClass}"><span>#${idx+1} ${player.name}</span><span>${player.score}</span></div>`;
+           });
+           document.getElementById('leaderboard-list').innerHTML = lbHtml;
+       }
+
+       function showEnding(title, text) {
+           document.getElementById('ending-screen').style.display = 'flex';
+           document.getElementById('ending-title').textContent = title;
+           document.getElementById('ending-desc').textContent = text;
+       }
+
+       document.getElementById('end-1').addEventListener('click', () => showEnding("1. The Comfortable Retirement", "You sold your local cake business for a comfortable profit. You spend your days relaxing on a beach, eating fruit instead of cake. Peaceful."));
+       document.getElementById('end-2').addEventListener('click', () => showEnding("2. The Overbaked Catastrophe", "Your 10+ Auto-Mixers span out of control, creating a friction spark. The flour in the air caught fire, causing a massive dough explosion. Your bakery is now a crater of burnt crust."));
+       document.getElementById('end-3').addEventListener('click', () => showEnding("3. The Great Tooth Decay", "You flooded the local market with free, irresistible buttercream cakes. Within months, dental health plummeted to zero worldwide. Humanity can no longer chew solid food."));
+       document.getElementById('end-4').addEventListener('click', () => showEnding("4. Rise of the Cake-Net AI", "Your high-tech Industrial Ovens linked up to a central network and achieved super-intelligence. The AI concluded that organic humans are inefficient bakers. You are now enslaved to bake for eternity."));
+       document.getElementById('end-5').addEventListener('click', () => showEnding("5. Galactic Sugar Empire", "With 5,000+ cakes, you founded an interplanetary shipping network. You now trade frosted cakes for alien technology, ruling the galaxy with sugar-fueled diplomacy."));
+       document.getElementById('end-6').addEventListener('click', () => showEnding("6. Illuminati Takeover", "Your pastry chefs were secretly high-ranking members of a shadow society. They used your cake recipes to mind-control world leaders. You are now the secret ruler of the planet."));
+       document.getElementById('end-7').addEventListener('click', () => showEnding("7. Black Hole Density", "You compiled so many cakes into a single storage warehouse that their combined mass exceeded limits. A singularity formed, pulling the city into a vortex of dense, chocolatey gravity."));
+       document.getElementById('end-8').addEventListener('click', () => showEnding("8. The Glaze Time Paradox", "Your Cake Factories ran so fast they bent the fabric of space-time. You accidentally ate a cake that hadn't been baked yet, fracturing reality and trapping you in an endless yesterday."));
+       document.getElementById('end-9').addEventListener('click', () => showEnding("9. Divine Pastry Ascension", "You achieved 50,000 cakes. The heavens opened, and a cosmic entity descended. It declared your baking perfect and turned your physical body into a celestial star made of pure sprinkles."));
+       document.getElementById('end-10').addEventListener('click', () => showEnding("10. The Simulation Crash", "Your production speed broke the boundaries of the universe's physics engine. The fabric of reality glitched out, exposing raw computer code. The universe has crashed."));
+
+       updateLeaderboard();
+   </script>
+</body>
+</html>
+"""
+
+# Combines both parts and safely renders the game output window
+display(HTML(html_start + js_engine))
+
